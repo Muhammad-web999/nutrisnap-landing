@@ -27,6 +27,16 @@
   @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
 
   .hidden { display:none !important; }
+
+  /* Loading screen */
+  .splash { position:fixed; inset:0; z-index:9000; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; transition:opacity .4s ease; }
+  .splash.fade-out { opacity:0; pointer-events:none; }
+  .splash img { width:120px; height:120px; border-radius:28px; animation:splashPulse 1.8s ease-in-out infinite; }
+  .splash-ring { width:34px; height:34px; border:3px solid rgba(255,255,255,0.1); border-top-color:var(--p); border-radius:50%; animation:splashSpin .8s linear infinite; }
+  .splash-text { font-size:12px; color:var(--sub); letter-spacing:.5px; }
+  @keyframes splashSpin { to { transform:rotate(360deg); } }
+  @keyframes splashPulse { 0%,100%{ transform:scale(1); opacity:.9; } 50%{ transform:scale(1.06); opacity:1; } }
+
   .center-pad { padding: 60px 20px; text-align:center; color:var(--sub); }
   input { width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--border); color:#fff; padding:12px; border-radius:10px; font-size:14px; margin-bottom:10px; }
   .meal-type-select { width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--border); color:#fff; padding:12px; border-radius:10px; font-size:14px; margin-bottom:10px; appearance:none; }
@@ -200,7 +210,11 @@
 <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleFile(this)">
 
 <!-- LOADING -->
-<div id="loadingView" class="loading">Checking your session...</div>
+<div id="loadingView" class="splash">
+  <img src="icon.png" alt="NutriSnap AI">
+  <div class="splash-ring"></div>
+  <div class="splash-text">Snap. Track. Thrive.</div>
+</div>
 
 <!-- MAIN APP -->
 <div id="appView" class="hidden">
@@ -592,7 +606,23 @@
   let currentScan = null;
 
   function show(id){ document.getElementById(id).classList.remove('hidden'); }
-  function hide(id){ document.getElementById(id).classList.add('hidden'); }
+  function hide(id){
+    if (id === 'loadingView') { hideSplash(); return; }
+    document.getElementById(id).classList.add('hidden');
+  }
+
+  // Fades the loading screen out smoothly (only once)
+  let splashDone = false;
+  function hideSplash() {
+    if (splashDone) return;
+    splashDone = true;
+    const el = document.getElementById('loadingView');
+    el.classList.add('fade-out');
+    setTimeout(() => el.classList.add('hidden'), 450);
+  }
+  // Safety net: if the server is extremely slow, never leave people on the loading screen forever
+  setTimeout(hideSplash, 12000);
+
   function toast(msg, isErr) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.className = 'toast' + (isErr ? ' err' : '');
