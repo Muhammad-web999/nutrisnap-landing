@@ -606,16 +606,20 @@
   }
   function logout() { auth.signOut().then(()=> window.location.href = 'login.html'); }
 
-  auth.onAuthStateChanged(async (user) => {
-    if (user) {
-      document.getElementById('userEmailLabel').textContent = user.email;
-      setSelectValue('manualMealType', getDefaultMealType());
+ auth.onAuthStateChanged(async (user) => {
+  if (user) {
+    document.getElementById('userEmailLabel').textContent = user.email;
+    setSelectValue('manualMealType', getDefaultMealType());
+    show('appView');
+    try {
       await loadStats();
-      show('appView');
-    } else {
-      window.location.href = 'login.html';
+    } catch (e) {
+      console.error('loadStats failed:', e);
     }
-  });
+  } else {
+    window.location.href = 'login.html';
+  }
+});
 
   // Talks to the backend. Handles busy-server situations gracefully:
   //  - read requests (GET) are retried automatically a couple of times if the server is
