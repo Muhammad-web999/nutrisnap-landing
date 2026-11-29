@@ -45,6 +45,7 @@
     <ul>
       <li>We collect what is needed to run the app: your account, your profile, your food logs, and (if you choose) Google Health steps and weight.</li>
       <li>Meal photos and chat messages are sent to Google's Gemini AI to produce your results. We do not keep your meal photos.</li>
+      <li>If you choose a profile photo, we keep a small copy and show it to other users. It is checked automatically by AI before it is saved, and other users can report it.</li>
       <li>We do not sell your personal information, and the app currently shows no ads and has no advertising trackers.</li>
       <li>You can delete your account and data yourself at any time inside the app (Profile → Delete My Account).</li>
     </ul>
@@ -64,6 +65,12 @@
   <h3>Meal photos</h3>
   <p>When you scan a meal, the photo is sent to our server and on to Google's Gemini AI to identify the dish and estimate nutrition. <strong>We do not save the photo</strong> after the result is returned. Only the nutrition result you choose to log is saved.</p>
 
+  <h3>Profile photos and AI avatars</h3>
+  <p>Everyone can choose a profile photo from their phone. The app shrinks it to a small square picture, and we store that copy on our server with your account. Before a photo is saved, it is sent to Google's Gemini AI for an automatic safety check (for example, to block nudity or violence). If the check cannot be completed, the photo is not saved.</p>
+  <p>Your profile photo is shown to other users on friends lists and leaderboards, so please choose a photo you are comfortable sharing. Other users can report a photo. When a photo is reported, we are notified and may review it, remove it, and stop that account from uploading photos. You can remove your own photo at any time in Profile → Your Avatar.</p>
+  <p>Paying subscribers can also create an AI-generated avatar. The text description you type is sent to Google's image-generation service, and the picture is returned to you as a preview. We only store it if you choose to use it as your profile photo, and then it is treated like any other profile photo, including the safety check. AI avatars are available only with an active paid subscription. Pro time that you earn for free through points rewards does not include AI avatars, because every AI-generated image costs us money. There is also a monthly limit on how many AI avatars each subscriber can create.</p>
+  <p>You can also choose an avatar frame (a coloured ring around your avatar). A frame is just a few style settings, such as a style and two colours, saved with your profile.</p>
+
   <h3>AI nutritionist chat</h3>
   <p>When you chat with Dr. NutriSnap, your messages — together with your basic profile, today's calorie total and your most recent meal names — are sent to Gemini to write a reply. We do not store your chat history on our servers; it stays in your browser only while the page is open.</p>
 
@@ -75,7 +82,7 @@
   <p>Subscriptions are processed by Creem, which acts as the "merchant of record" and collects your payment details and taxes. We never receive or store your card number. We receive your email, plan, subscription status, and renewal date so we can switch Pro on or off.</p>
 
   <h3>Friends and leaderboards</h3>
-  <p>Your username, points, level and streak can be seen by your friends and, if you are in the top ten, on the public leaderboard. Friend requests show only usernames. We never show your email or real name to other users. Choose a username that does not reveal who you are if you prefer.</p>
+  <p>Your username, points, level and streak, and — if you have set them — your profile photo and avatar frame, can be seen by your friends and, if you are in the top ten, on the public leaderboard. Friend requests show only usernames. We never show your email or real name to other users. Choose a username and photo that do not reveal who you are if you prefer.</p>
 
   <h3>Feedback and emails</h3>
   <p>If you send us feedback, we save it. We send you a welcome email, payment emails, and — unless you unsubscribe — a daily reminder on days you have not logged a meal, a weekly report, and streak milestone emails. Every reminder and report email has an unsubscribe link. Essential emails such as payment receipts continue.</p>
@@ -88,6 +95,7 @@
     <li>To run the app: scan meals, keep your logs, calculate targets, and show your progress.</li>
     <li>To personalise advice, such as your weekly and monthly summaries.</li>
     <li>To run points, badges, friends and leaderboards.</li>
+    <li>To show profile photos and avatars, check them for safety, and handle reports about them.</li>
     <li>To process payments and give Pro access.</li>
     <li>To send the emails described above.</li>
     <li>To keep the service secure, prevent abuse, fix problems, and meet legal duties.</li>
@@ -95,7 +103,7 @@
   <p>We do not sell your personal information. NutriSnap currently shows no ads and uses no advertising trackers. If that ever changes, we will update this policy first.</p>
 
   <h2>3. AI features and health disclaimer</h2>
-  <p>Our AI features are powered by Google's Gemini API. Google processes the photos and text we send in order to return a result. Under Google's terms for its free (unpaid) service tier, Google's human reviewers may read and process content sent to the service to improve Google's products, after Google disconnects it from any account identifiers. Please do not put sensitive personal information (such as phone numbers, addresses, or medical details) into photos or chat messages.</p>
+  <p>Our AI features are powered by Google's Gemini API. This includes meal analysis, chat, summaries, the safety check on profile photos, and AI avatar creation. Google processes the photos and text we send in order to return a result. Under Google's terms for its free (unpaid) service tier, Google's human reviewers may read and process content sent to the service to improve Google's products, after Google disconnects it from any account identifiers. Please do not put sensitive personal information (such as phone numbers, addresses, or medical details) into photos or chat messages.</p>
   <p>NutriSnap gives general nutrition information and estimates. AI results can be wrong. NutriSnap is <strong>not medical advice</strong> and does not diagnose or treat any condition. If you have a medical condition, are pregnant, or have a history of disordered eating, please talk to a qualified professional before changing your diet.</p>
 
   <h2>4. Who we share information with</h2>
@@ -103,9 +111,9 @@
   <table>
     <tr><th>Provider</th><th>What it does</th><th>What it receives</th></tr>
     <tr><td>Google Firebase</td><td>Sign-in and account security</td><td>Email, name, login details</td></tr>
-    <tr><td>Google Gemini API</td><td>AI meal analysis, chat and summaries</td><td>Meal photos, chat messages, basic profile and nutrition totals</td></tr>
+    <tr><td>Google Gemini API</td><td>AI meal analysis, chat, summaries, profile-photo safety checks and AI avatar creation</td><td>Meal photos, chat messages, basic profile and nutrition totals, profile photos (for the safety check), avatar descriptions</td></tr>
     <tr><td>Google Health API</td><td>Steps and weight (only if you connect)</td><td>Your permission; we read steps and weight</td></tr>
-    <tr><td>Railway</td><td>Runs our server and database (United States)</td><td>All app data described above</td></tr>
+    <tr><td>Railway</td><td>Runs our server and database (United States)</td><td>All app data described above, including profile photos</td></tr>
     <tr><td>Vercel</td><td>Hosts the website and app pages</td><td>Technical request data</td></tr>
     <tr><td>Resend</td><td>Sends our emails</td><td>Your email, name, and email content</td></tr>
     <tr><td>Creem</td><td>Payments and tax as merchant of record</td><td>Email and payment details you give at checkout</td></tr>
@@ -116,11 +124,12 @@
   <p>Our providers process data in the United States and other countries, which may have different privacy laws from Pakistan or your country. By using NutriSnap you understand this.</p>
 
   <h2>6. How long we keep information</h2>
-  <p>We keep your information while your account is active. When you delete your account, we delete your profile, meals, points, badges, claims, friends, feedback, Google Health connection and sign-in account. Payment records are kept by Creem as required for tax and legal reasons. Copies may remain for a limited time in routine backups and provider logs before they are overwritten.</p>
+  <p>We keep your information while your account is active. When you delete your account, we delete your profile, profile photo, avatar frame, meals, points, badges, claims, friends, feedback, photo reports linked to your account, Google Health connection and sign-in account. Payment records are kept by Creem as required for tax and legal reasons. Copies may remain for a limited time in routine backups and provider logs before they are overwritten.</p>
 
   <h2>7. Your choices and rights</h2>
   <ul>
     <li><strong>See and edit</strong> your profile and username in the Profile tab.</li>
+    <li><strong>Change or remove</strong> your profile photo and avatar frame in Profile → Your Avatar.</li>
     <li><strong>Unsubscribe</strong> from reminder and weekly emails with the link in any of them.</li>
     <li><strong>Disconnect</strong> Google Health in Profile → Google Health.</li>
     <li><strong>Cancel</strong> a paid subscription from Profile → Manage Subscription on our website, or contact us.</li>
