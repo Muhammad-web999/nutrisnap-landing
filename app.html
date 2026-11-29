@@ -99,6 +99,16 @@
   .lb-row.me { background:rgba(0,200,150,0.08); border:1px solid rgba(0,200,150,0.2); }
   .avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex-shrink:0; background:linear-gradient(135deg,var(--s),#6C63FFbb); }
   .lb-name { font-size:13px; font-weight:700; } .lb-streak { font-size:10px; color:var(--sub); }
+
+  /* Avatar frame designer */
+  .avatar.big { width:72px; height:72px; font-size:24px; }
+  .frame-preview-wrap { display:flex; justify-content:center; padding:12px 0 6px; }
+  .frame-styles { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+  .frame-style-btn { border:1px solid var(--border); background:rgba(255,255,255,0.05); color:#fff; border-radius:10px; padding:7px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+  .frame-style-btn.active { background:linear-gradient(135deg,var(--p),var(--s)); border-color:transparent; }
+  .frame-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+  input.frame-color { width:52px; height:38px; padding:2px; margin:0; border-radius:8px; cursor:pointer; }
+  input.frame-check { width:auto; margin:0 6px 0 0; }
   .lb-pts { color:var(--g); font-weight:900; font-size:14px; }
 
   .quick-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -358,6 +368,7 @@
         <div><div style="font-weight:700;">Your Balance</div><div style="font-size:10px;color:var(--sub);">Available to spend</div></div>
         <div style="font-size:28px;font-weight:900;color:var(--g);" id="rewardsBalance">⭐ 0</div>
       </div>
+      <div id="frameEditorCard"></div>
       <div id="rewardsList"></div>
     </div>
 
@@ -1181,7 +1192,7 @@
     const lbHtml = (arr) => arr.map(u => `
       <div class="lb-row ${u.isMe ? 'me' : ''}">
         <div style="width:24px;text-align:center;">${u.rank<=3 ? ['🥇','🥈','🥉'][u.rank-1] : '#'+u.rank}</div>
-        <div class="avatar">${escapeHtml(u.name.slice(0,2).toUpperCase())}</div>
+        ${avatarHtml(u.name, u.frame)}
         <div style="flex:1;"><div class="lb-name">${escapeHtml(u.name)}</div><div class="lb-streak">🔥 ${u.streak||0} day streak</div></div>
         <div class="lb-pts">⭐ ${u.points.toLocaleString()}</div>
       </div>`).join('');
@@ -1207,13 +1218,148 @@
 
     document.getElementById('rewardsBalance').textContent = '⭐ ' + d.points.toLocaleString();
     document.getElementById('rewardsList').innerHTML = d.rewards.map(r => {
+      const alreadyUnlocked = r.id === 'r2' && d.avatarFrameUnlocked;
       const canAfford = d.points >= r.cost;
       return `<div class="glass"><div class="reward-row">
         <div class="reward-icon">🎁</div>
         <div style="flex:1;"><div class="reward-name">${escapeHtml(r.title)}</div><div class="reward-desc">${r.cost} points</div></div>
-        <button class="claim" ${canAfford?'':'disabled'} onclick="claimReward('${r.id}')">${canAfford?'Claim':'Need '+(r.cost-d.points)+' more'}</button>
+        <button class="claim" ${(canAfford && !alreadyUnlocked)?'':'disabled'} onclick="claimReward('${r.id}')">${alreadyUnlocked?'Unlocked ✓':(canAfford?'Claim':'Need '+(r.cost-d.points)+' more')}</button>
       </div></div>`;
     }).join('');
+
+    renderFrameEditor();
+  }
+
+  // ── Custom Avatar Frame (points reward) ──────────────────────
+  const FRAME_STYLES = [['gradient','Gradient'],['solid','Solid'],['neon','Neon'],['double','Double'],['dashed','Dashed'],['rainbow','Rainbow']];
+  const FRAME_HEX = /^#[0-9a-fA-F]{6}$/;
+  const DEFAULT_FRAME = { style:'gradient', c1:'#00c896', c2:'#6c63ff', width:3, glow:false };
+  let frameDraft = null, framePrompt = '', frameBusy = false;
+
+  // Only well-formed values are ever placed into a style attribute
+  function cleanFrame(f) {
+    if (!f || typeof f !== 'object') return null;
+    if (!FRAME_STYLES.some(s => s[0] === f.style)) return null;
+    if (!FRAME_HEX.test(f.c1 || '') || !FRAME_HEX.test(f.c2 || '')) return null;
+    const width = [2,3,4].includes(Number(f.width)) ? Number(f.width) : 3;
+    return { style: f.style, c1: f.c1, c2: f.c2, width, glow: f.glow === true };
+  }
+
+  function frameCss(frame) {
+    const f = cleanFrame(frame);
+    if (!f) return '';
+    const inner = 'linear-gradient(135deg,#6C63FF,#6C63FFbb)';
+    const w = f.width;
+    const shadows = [];
+    let css = '';
+    if (f.style === 'solid') css = `border:${w}px solid ${f.c1};`;
+    else if (f.style === 'gradient') css = `border:${w}px solid transparent;background:${inner} padding-box,linear-gradient(135deg,${f.c1},${f.c2}) border-box;`;
+    else if (f.style === 'dashed') css = `border:${w}px dashed ${f.c1};`;
+    else if (f.style === 'double') { css = `border:${w}px solid ${f.c1};`; shadows.push(`0 0 0 2px ${f.c2}`); }
+    else if (f.style === 'rainbow') css = `border:${w}px solid transparent;background:${inner} padding-box,conic-gradient(#ff5f6d,#ffc371,#47e891,#3ec6ff,#8a6cff,#ff5f6d) border-box;`;
+    else if (f.style === 'neon') { css = `border:${w}px solid ${f.c1};`; shadows.push(`0 0 10px ${f.c1}`, `0 0 18px ${f.c2}`); }
+    if (f.glow) shadows.push(`0 0 12px ${f.c2}`);
+    if (shadows.length) css += `box-shadow:${shadows.join(',')};`;
+    return css;
+  }
+
+  function avatarHtml(name, frame, big) {
+    const css = frameCss(frame);
+    return `<div class="avatar${big ? ' big' : ''}"${css ? ` style="${css}"` : ''}>${escapeHtml(String(name || '??').slice(0,2).toUpperCase())}</div>`;
+  }
+
+  function renderFrameEditor() {
+    const el = document.getElementById('frameEditorCard');
+    if (!el || !latestData) return;
+    if (!latestData.avatarFrameUnlocked) { el.innerHTML = ''; return; }
+    if (!frameDraft) frameDraft = cleanFrame(latestData.avatarFrame) || { ...DEFAULT_FRAME };
+    const f = frameDraft;
+    el.innerHTML = `
+      <div class="glass">
+        <div class="section-title" style="margin-bottom:2px;">🎨 Your Avatar Frame</div>
+        <div style="font-size:11px;color:var(--sub);">Shown around your avatar on the leaderboards.</div>
+        <div class="frame-preview-wrap" id="framePreview">${avatarHtml(latestData.username || 'me', f, true)}</div>
+        <div class="frame-styles">${FRAME_STYLES.map(([v,l]) => `<button class="frame-style-btn ${f.style===v?'active':''}" onclick="setFrameStyle('${v}')">${l}</button>`).join('')}</div>
+        <div class="frame-row">
+          <label style="font-size:11px;color:var(--sub);">Color 1</label>
+          <input type="color" class="frame-color" value="${f.c1}" oninput="setFrameColor('c1',this.value)">
+          <label style="font-size:11px;color:var(--sub);">Color 2</label>
+          <input type="color" class="frame-color" value="${f.c2}" oninput="setFrameColor('c2',this.value)">
+        </div>
+        <div class="frame-row">
+          <label style="font-size:11px;color:var(--sub);">Thickness</label>
+          ${[2,3,4].map(w => `<button class="frame-style-btn ${f.width===w?'active':''}" onclick="setFrameWidth(${w})">${w}</button>`).join('')}
+          <label style="font-size:12px;margin-left:8px;display:flex;align-items:center;"><input type="checkbox" class="frame-check" ${f.glow?'checked':''} onchange="setFrameGlow(this.checked)">Glow</label>
+        </div>
+        <button class="primary" onclick="saveFrame()">Save Frame</button>
+        <button class="btn btn-a" style="width:100%;margin-top:8px;" onclick="clearFrame()">Remove Frame</button>
+        <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+        <div class="section-title" style="margin-bottom:6px;">✨ Design with AI</div>
+        <input type="text" id="framePromptInput" maxlength="100" placeholder="e.g. green and gold, Eid vibes" oninput="setFramePrompt(this.value)">
+        <button class="btn btn-p" style="width:100%;" id="frameAiBtn" onclick="generateFrame()">✨ Generate with AI</button>
+        <div style="font-size:10px;color:var(--sub);margin-top:6px;text-align:center;">The AI shows a preview first. Up to 5 designs per day. Tap Save Frame to keep one.</div>
+      </div>`;
+    const promptBox = document.getElementById('framePromptInput');
+    if (promptBox) promptBox.value = framePrompt;
+  }
+
+  function updateFramePreview() {
+    const p = document.getElementById('framePreview');
+    if (p && frameDraft) p.innerHTML = avatarHtml(latestData.username || 'me', frameDraft, true);
+  }
+  function setFramePrompt(v) { framePrompt = v; }
+  function setFrameStyle(s) { frameDraft.style = s; renderFrameEditor(); }
+  function setFrameWidth(w) { frameDraft.width = w; renderFrameEditor(); }
+  function setFrameGlow(on) { frameDraft.glow = !!on; updateFramePreview(); }
+  function setFrameColor(which, value) {
+    if (!FRAME_HEX.test(value)) return;
+    frameDraft[which] = value.toLowerCase();
+    updateFramePreview();
+  }
+
+  // Shows the saved frame on this person's own leaderboard row without reloading everything
+  function applySavedFrame(frame) {
+    latestData.avatarFrame = frame;
+    (latestData.leaderboard || []).forEach(u => { if (u.isMe) u.frame = frame; });
+    renderAll();
+  }
+
+  async function saveFrame() {
+    try {
+      const data = await authedFetch('/api/v1/users/avatar-frame', { method: 'PUT', body: JSON.stringify({ frame: frameDraft }) });
+      applySavedFrame(data.data.frame);
+      toast('✅ Avatar frame saved!');
+    } catch(e) { toast('❌ ' + e.message, true); }
+  }
+
+  async function clearFrame() {
+    try {
+      await authedFetch('/api/v1/users/avatar-frame', { method: 'PUT', body: JSON.stringify({ frame: null }) });
+      frameDraft = { ...DEFAULT_FRAME };
+      applySavedFrame(null);
+      toast('Frame removed');
+    } catch(e) { toast('❌ ' + e.message, true); }
+  }
+
+  async function generateFrame() {
+    if (frameBusy) return;
+    const wish = framePrompt.trim();
+    if (!wish) { toast('Describe the frame you want first', true); return; }
+    frameBusy = true;
+    const btn = document.getElementById('frameAiBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '✨ Designing...'; }
+    try {
+      const data = await authedFetch('/api/v1/ai/avatar-frame', { method: 'POST', body: JSON.stringify({ prompt: wish }) });
+      const f = cleanFrame(data.data.frame);
+      if (!f) throw new Error('That design was not usable. Please try different words.');
+      frameDraft = f;
+      toast('✨ New design ready — tap Save Frame to keep it');
+    } catch(e) {
+      toast('❌ ' + e.message, true);
+    } finally {
+      frameBusy = false;
+      renderFrameEditor();
+    }
   }
 
   async function loadChallenges() {
@@ -1362,7 +1508,7 @@
       const data = await authedFetch('/api/v1/social/friends');
       document.getElementById('socialFriends').innerHTML = data.data.length
         ? data.data.map(f => `<div class="lb-row">
-            <div class="avatar">${escapeHtml((f.username||'??').slice(0,2).toUpperCase())}</div>
+            ${avatarHtml(f.username || '??', f.frame)}
             <div style="flex:1;"><div class="lb-name">${escapeHtml(f.username)}</div><div class="lb-streak">🔥 ${f.streak_days||0} day streak</div></div>
             <div class="lb-pts">⭐ ${(f.points||0).toLocaleString()}</div>
           </div>`).join('')
@@ -1375,7 +1521,7 @@
       const data = await authedFetch('/api/v1/social/leaderboard');
       document.getElementById('socialLeaderboard').innerHTML = data.data.map(u => `<div class="lb-row ${u.isMe?'me':''}">
           <div style="width:24px;text-align:center;">${u.rank<=3?['🥇','🥈','🥉'][u.rank-1]:'#'+u.rank}</div>
-          <div class="avatar">${escapeHtml(u.name.slice(0,2).toUpperCase())}</div>
+          ${avatarHtml(u.name, u.frame)}
           <div style="flex:1;"><div class="lb-name">${escapeHtml(u.name)}</div><div class="lb-streak">🔥 ${u.streak||0} day streak</div></div>
           <div class="lb-pts">⭐ ${u.points.toLocaleString()}</div>
         </div>`).join('');
