@@ -97,7 +97,7 @@
 
   .lb-row { display:flex; align-items:center; gap:12px; margin-bottom:10px; padding:8px 10px; border-radius:10px; }
   .lb-row.me { background:rgba(0,200,150,0.08); border:1px solid rgba(0,200,150,0.2); }
-  .avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex-shrink:0; background:linear-gradient(135deg,var(--s),#6C63FFbb); }
+  .avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex-shrink:0; position:relative; overflow:hidden; background:linear-gradient(135deg,var(--s),#6C63FFbb); }
   .lb-name { font-size:13px; font-weight:700; } .lb-streak { font-size:10px; color:var(--sub); }
 
   /* Avatar frame designer */
@@ -109,6 +109,9 @@
   .frame-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
   input.frame-color { width:52px; height:38px; padding:2px; margin:0; border-radius:8px; cursor:pointer; }
   input.frame-check { width:auto; margin:0 6px 0 0; }
+  .avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+  .report-btn { background:none; border:none; color:var(--sub); font-size:15px; cursor:pointer; padding:4px 6px; opacity:.7; }
+  .report-btn:hover { color:var(--a); opacity:1; }
   .lb-pts { color:var(--g); font-weight:900; font-size:14px; }
 
   .quick-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -218,6 +221,7 @@
 <div class="float-pts" id="floatPts"></div>
 <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFile(this)">
 <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleFile(this)">
+<input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="pickAvatarPhoto(this)">
 
 <!-- LOADING -->
 <div id="loadingView" class="splash">
@@ -368,7 +372,6 @@
         <div><div style="font-weight:700;">Your Balance</div><div style="font-size:10px;color:var(--sub);">Available to spend</div></div>
         <div style="font-size:28px;font-weight:900;color:var(--g);" id="rewardsBalance">⭐ 0</div>
       </div>
-      <div id="frameEditorCard"></div>
       <div id="rewardsList"></div>
     </div>
 
@@ -422,6 +425,9 @@
 
     <!-- PROFILE -->
     <div class="tab-panel hidden" id="panel-profile">
+      <div id="avatarCard"></div>
+      <div id="frameEditorCard"></div>
+
       <div class="glass" id="billingCard">
         <div class="empty-note">Loading...</div>
       </div>
@@ -1192,9 +1198,10 @@
     const lbHtml = (arr) => arr.map(u => `
       <div class="lb-row ${u.isMe ? 'me' : ''}">
         <div style="width:24px;text-align:center;">${u.rank<=3 ? ['🥇','🥈','🥉'][u.rank-1] : '#'+u.rank}</div>
-        ${avatarHtml(u.name, u.frame)}
+        ${avatarHtml(u.name, u.frame, false, u.avatarKey)}
         <div style="flex:1;"><div class="lb-name">${escapeHtml(u.name)}</div><div class="lb-streak">🔥 ${u.streak||0} day streak</div></div>
         <div class="lb-pts">⭐ ${u.points.toLocaleString()}</div>
+        ${reportBtn(u)}
       </div>`).join('');
     document.getElementById('lbPreview').innerHTML = lbHtml(d.leaderboard.slice(0,3));
     document.getElementById('lbFull').innerHTML = lbHtml(d.leaderboard);
@@ -1228,13 +1235,15 @@
     }).join('');
 
     renderFrameEditor();
+    renderAvatarCard();
   }
 
-  // ── Custom Avatar Frame (points reward) ──────────────────────
+  // ── Avatars: profile photo, AI avatar and frame ──────────────
+  const AVATAR_KEY_RE = /^[a-f0-9]{16,32}$/;
   const FRAME_STYLES = [['gradient','Gradient'],['solid','Solid'],['neon','Neon'],['double','Double'],['dashed','Dashed'],['rainbow','Rainbow']];
   const FRAME_HEX = /^#[0-9a-fA-F]{6}$/;
   const DEFAULT_FRAME = { style:'gradient', c1:'#00c896', c2:'#6c63ff', width:3, glow:false };
-  let frameDraft = null, framePrompt = '', frameBusy = false;
+  let frameDraft = null, avatarBusy = false, aiAvatarPrompt = '', aiAvatarPreview = null;
 
   // Only well-formed values are ever placed into a style attribute
   function cleanFrame(f) {
@@ -1263,22 +1272,180 @@
     return css;
   }
 
-  function avatarHtml(name, frame, big) {
-    const css = frameCss(frame);
-    return `<div class="avatar${big ? ' big' : ''}"${css ? ` style="${css}"` : ''}>${escapeHtml(String(name || '??').slice(0,2).toUpperCase())}</div>`;
+  // The picture of a person's photo is a separate small image (cached by the browser), never part of the main data
+  function avatarUrl(key) {
+    return AVATAR_KEY_RE.test(key || '') ? `${API_BASE}/api/v1/avatars/${key}` : null;
   }
 
+  // Initials sit underneath; the photo covers them. If the photo can't load, it removes itself and the initials show.
+  function avatarHtml(name, frame, big, key) {
+    const css = frameCss(frame);
+    const url = avatarUrl(key);
+    const initials = escapeHtml(String(name || '??').slice(0,2).toUpperCase());
+    const img = url ? `<img src="${url}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    return `<div class="avatar${big ? ' big' : ''}"${css ? ` style="${css}"` : ''}>${initials}${img}</div>`;
+  }
+
+  // Small flag button next to other people's photos
+  function reportBtn(u) {
+    if (!u || u.isMe || !AVATAR_KEY_RE.test(u.avatarKey || '')) return '';
+    return `<button class="report-btn" onclick="reportAvatar('${u.avatarKey}')" aria-label="Report this photo" title="Report this photo">⚑</button>`;
+  }
+
+  async function reportAvatar(key) {
+    if (!AVATAR_KEY_RE.test(key || '')) return;
+    if (!confirm('Report this profile photo as inappropriate?')) return;
+    try {
+      const data = await authedFetch('/api/v1/users/report-avatar', { method: 'POST', body: JSON.stringify({ avatar_key: key }) });
+      toast('✅ ' + (data.message || 'Thanks for letting us know'));
+    } catch(e) { toast('❌ ' + e.message, true); }
+  }
+
+  // ── Profile tab: "Your Avatar" card (photo + AI avatar) ──
+  function renderAvatarCard() {
+    const el = document.getElementById('avatarCard');
+    if (!el || !latestData) return;
+    const d = latestData;
+    const name = d.username || 'me';
+
+    let aiHtml;
+    if (d.isPaidSubscriber) {
+      aiHtml = `
+        <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+        <div class="section-title" style="margin-bottom:6px;">✨ Design an avatar with AI</div>
+        <input type="text" id="aiAvatarInput" maxlength="100" placeholder="e.g. a friendly chef cartoon, green and gold" oninput="setAiAvatarPrompt(this.value)">
+        <button class="btn btn-p" style="width:100%;" id="aiAvatarBtn" onclick="generateAiAvatar()" ${(avatarBusy || d.aiAvatarsLeft <= 0) ? 'disabled' : ''}>✨ Generate (${d.aiAvatarsLeft} left this month)</button>
+        ${aiAvatarPreview ? `
+          <div style="text-align:center;margin-top:14px;">
+            <img src="${aiAvatarPreview}" alt="" style="width:140px;height:140px;border-radius:50%;object-fit:cover;">
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="btn btn-p" style="flex:2;" onclick="useAiAvatar()" ${avatarBusy ? 'disabled' : ''}>✅ Use this avatar</button>
+              <button class="btn btn-a" style="flex:1;" onclick="discardAiAvatar()">Discard</button>
+            </div>
+          </div>` : ''}`;
+    } else {
+      aiHtml = `
+        <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+        <div class="empty-note">✨ AI avatars are available with a paid subscription.${d.isProActive ? '<br>Pro days earned with points do not include AI avatars.' : ''}</div>`;
+    }
+
+    el.innerHTML = `
+      <div class="glass">
+        <div class="section-title" style="margin-bottom:2px;">🖼️ Your Avatar</div>
+        <div style="font-size:11px;color:var(--sub);">Choose a photo from your phone. It is checked automatically before it is saved, and other users can see it.</div>
+        <div class="frame-preview-wrap" id="avatarPreview">${avatarHtml(name, d.avatarFrame, true, d.avatarKey)}</div>
+        ${d.avatarBlocked
+          ? `<div class="empty-note">Photo uploads are turned off for your account.</div>`
+          : `<button class="btn btn-p" style="width:100%;" onclick="document.getElementById('avatarFileInput').click()" ${avatarBusy ? 'disabled' : ''}>${avatarBusy ? '⏳ Please wait...' : '📁 Choose Photo from Gallery'}</button>
+             ${d.avatarKey ? `<button class="btn btn-a" style="width:100%;margin-top:8px;" onclick="removeAvatarPhoto()" ${avatarBusy ? 'disabled' : ''}>Remove Photo</button>` : ''}
+             ${aiHtml}`}
+      </div>`;
+    const box = document.getElementById('aiAvatarInput');
+    if (box) box.value = aiAvatarPrompt;
+  }
+
+  // Makes a small centered square JPEG (this also removes hidden data such as location from phone photos)
+  function loadImageFrom(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Could not read that image. Please try another photo.'));
+      img.src = src;
+    });
+  }
+  async function squareJpegBase64(src, size = 256, quality = 0.85) {
+    const img = await loadImageFrom(src);
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const side = Math.min(w, h);
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+    return canvas.toDataURL('image/jpeg', quality).split(',')[1];
+  }
+
+  async function pickAvatarPhoto(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file || avatarBusy) return;
+    if (!/^image\//.test(file.type)) { toast('Please choose a photo from your gallery', true); return; }
+    const url = URL.createObjectURL(file);
+    try { await saveAvatarFrom(url); } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function saveAvatarFrom(src) {
+    avatarBusy = true; renderAvatarCard();
+    toast('Checking your photo...');
+    try {
+      const base64 = await squareJpegBase64(src);
+      const data = await authedFetch('/api/v1/users/avatar-photo', { method: 'PUT', body: JSON.stringify({ image_base64: base64 }) });
+      aiAvatarPreview = null;
+      applyAvatarKey(data.data.key);
+      toast('✅ Profile photo updated!');
+    } catch(e) { toast('❌ ' + e.message, true); }
+    finally { avatarBusy = false; renderAvatarCard(); }
+  }
+
+  async function removeAvatarPhoto() {
+    if (avatarBusy) return;
+    try {
+      await authedFetch('/api/v1/users/avatar-photo', { method: 'DELETE' });
+      applyAvatarKey(null);
+      toast('Photo removed');
+    } catch(e) { toast('❌ ' + e.message, true); }
+  }
+
+  // Shows the new photo on this person's own leaderboard row without reloading everything
+  function applyAvatarKey(key) {
+    latestData.avatarKey = key;
+    (latestData.leaderboard || []).forEach(u => { if (u.isMe) u.avatarKey = key; });
+    renderAll();
+  }
+
+  // ── AI avatar (paying subscribers) ──
+  function setAiAvatarPrompt(v) { aiAvatarPrompt = v; }
+
+  async function generateAiAvatar() {
+    if (avatarBusy) return;
+    const wish = aiAvatarPrompt.trim();
+    if (!wish) { toast('Describe the avatar you want first', true); return; }
+    avatarBusy = true; renderAvatarCard();
+    toast('✨ Designing your avatar... this can take up to a minute');
+    try {
+      const data = await authedFetch('/api/v1/ai/avatar-image', { method: 'POST', body: JSON.stringify({ prompt: wish }) });
+      const r = data.data || {};
+      if (!/^image\/(png|jpeg|webp)$/.test(r.mime || '') || !/^[A-Za-z0-9+/=]+$/.test(r.image_base64 || '')) {
+        throw new Error('The AI result was not usable. Please try again.');
+      }
+      aiAvatarPreview = `data:${r.mime};base64,${r.image_base64}`;
+      latestData.aiAvatarsLeft = r.left;
+      toast('✨ Avatar ready — tap Use this avatar to keep it');
+    } catch(e) { toast('❌ ' + e.message, true); }
+    finally { avatarBusy = false; renderAvatarCard(); }
+  }
+
+  async function useAiAvatar() {
+    if (!aiAvatarPreview || avatarBusy) return;
+    await saveAvatarFrom(aiAvatarPreview);
+  }
+  function discardAiAvatar() { aiAvatarPreview = null; renderAvatarCard(); }
+
+  // ── Frame designer (Profile tab; points reward, or included with Pro) ──
   function renderFrameEditor() {
     const el = document.getElementById('frameEditorCard');
     if (!el || !latestData) return;
-    if (!latestData.avatarFrameUnlocked) { el.innerHTML = ''; return; }
+    if (!latestData.canEditFrame) { el.innerHTML = ''; return; }
     if (!frameDraft) frameDraft = cleanFrame(latestData.avatarFrame) || { ...DEFAULT_FRAME };
     const f = frameDraft;
+    const proNote = latestData.avatarFrameUnlocked ? '' : `<div style="font-size:11px;color:var(--g);margin-top:4px;">Included with your Pro access. If Pro ends, claim the reward in the Rewards tab to keep editing.</div>`;
     el.innerHTML = `
       <div class="glass">
         <div class="section-title" style="margin-bottom:2px;">🎨 Your Avatar Frame</div>
-        <div style="font-size:11px;color:var(--sub);">Shown around your avatar on the leaderboards.</div>
-        <div class="frame-preview-wrap" id="framePreview">${avatarHtml(latestData.username || 'me', f, true)}</div>
+        <div style="font-size:11px;color:var(--sub);">A coloured ring shown around your avatar on the leaderboards.</div>
+        ${proNote}
+        <div class="frame-preview-wrap" id="framePreview">${avatarHtml(latestData.username || 'me', f, true, latestData.avatarKey)}</div>
         <div class="frame-styles">${FRAME_STYLES.map(([v,l]) => `<button class="frame-style-btn ${f.style===v?'active':''}" onclick="setFrameStyle('${v}')">${l}</button>`).join('')}</div>
         <div class="frame-row">
           <label style="font-size:11px;color:var(--sub);">Color 1</label>
@@ -1293,21 +1460,13 @@
         </div>
         <button class="primary" onclick="saveFrame()">Save Frame</button>
         <button class="btn btn-a" style="width:100%;margin-top:8px;" onclick="clearFrame()">Remove Frame</button>
-        <div style="height:1px;background:var(--border);margin:16px 0;"></div>
-        <div class="section-title" style="margin-bottom:6px;">✨ Design with AI</div>
-        <input type="text" id="framePromptInput" maxlength="100" placeholder="e.g. green and gold, Eid vibes" oninput="setFramePrompt(this.value)">
-        <button class="btn btn-p" style="width:100%;" id="frameAiBtn" onclick="generateFrame()">✨ Generate with AI</button>
-        <div style="font-size:10px;color:var(--sub);margin-top:6px;text-align:center;">The AI shows a preview first. Up to 5 designs per day. Tap Save Frame to keep one.</div>
       </div>`;
-    const promptBox = document.getElementById('framePromptInput');
-    if (promptBox) promptBox.value = framePrompt;
   }
 
   function updateFramePreview() {
     const p = document.getElementById('framePreview');
-    if (p && frameDraft) p.innerHTML = avatarHtml(latestData.username || 'me', frameDraft, true);
+    if (p && frameDraft) p.innerHTML = avatarHtml(latestData.username || 'me', frameDraft, true, latestData.avatarKey);
   }
-  function setFramePrompt(v) { framePrompt = v; }
   function setFrameStyle(s) { frameDraft.style = s; renderFrameEditor(); }
   function setFrameWidth(w) { frameDraft.width = w; renderFrameEditor(); }
   function setFrameGlow(on) { frameDraft.glow = !!on; updateFramePreview(); }
@@ -1339,27 +1498,6 @@
       applySavedFrame(null);
       toast('Frame removed');
     } catch(e) { toast('❌ ' + e.message, true); }
-  }
-
-  async function generateFrame() {
-    if (frameBusy) return;
-    const wish = framePrompt.trim();
-    if (!wish) { toast('Describe the frame you want first', true); return; }
-    frameBusy = true;
-    const btn = document.getElementById('frameAiBtn');
-    if (btn) { btn.disabled = true; btn.textContent = '✨ Designing...'; }
-    try {
-      const data = await authedFetch('/api/v1/ai/avatar-frame', { method: 'POST', body: JSON.stringify({ prompt: wish }) });
-      const f = cleanFrame(data.data.frame);
-      if (!f) throw new Error('That design was not usable. Please try different words.');
-      frameDraft = f;
-      toast('✨ New design ready — tap Save Frame to keep it');
-    } catch(e) {
-      toast('❌ ' + e.message, true);
-    } finally {
-      frameBusy = false;
-      renderFrameEditor();
-    }
   }
 
   async function loadChallenges() {
@@ -1508,9 +1646,10 @@
       const data = await authedFetch('/api/v1/social/friends');
       document.getElementById('socialFriends').innerHTML = data.data.length
         ? data.data.map(f => `<div class="lb-row">
-            ${avatarHtml(f.username || '??', f.frame)}
+            ${avatarHtml(f.username || '??', f.frame, false, f.avatarKey)}
             <div style="flex:1;"><div class="lb-name">${escapeHtml(f.username)}</div><div class="lb-streak">🔥 ${f.streak_days||0} day streak</div></div>
             <div class="lb-pts">⭐ ${(f.points||0).toLocaleString()}</div>
+            ${reportBtn({ avatarKey: f.avatarKey })}
           </div>`).join('')
         : `<div class="empty-note">No friends yet — send a request above!</div>`;
     } catch(e) { document.getElementById('socialFriends').innerHTML = `<div class="empty-note">❌ ${e.message}</div>`; }
@@ -1521,9 +1660,10 @@
       const data = await authedFetch('/api/v1/social/leaderboard');
       document.getElementById('socialLeaderboard').innerHTML = data.data.map(u => `<div class="lb-row ${u.isMe?'me':''}">
           <div style="width:24px;text-align:center;">${u.rank<=3?['🥇','🥈','🥉'][u.rank-1]:'#'+u.rank}</div>
-          ${avatarHtml(u.name, u.frame)}
+          ${avatarHtml(u.name, u.frame, false, u.avatarKey)}
           <div style="flex:1;"><div class="lb-name">${escapeHtml(u.name)}</div><div class="lb-streak">🔥 ${u.streak||0} day streak</div></div>
           <div class="lb-pts">⭐ ${u.points.toLocaleString()}</div>
+          ${reportBtn(u)}
         </div>`).join('');
     } catch(e) { document.getElementById('socialLeaderboard').innerHTML = `<div class="empty-note">❌ ${e.message}</div>`; }
   }
