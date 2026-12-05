@@ -1243,7 +1243,7 @@
   const FRAME_STYLES = [['gradient','Gradient'],['solid','Solid'],['neon','Neon'],['double','Double'],['dashed','Dashed'],['rainbow','Rainbow']];
   const FRAME_HEX = /^#[0-9a-fA-F]{6}$/;
   const DEFAULT_FRAME = { style:'gradient', c1:'#00c896', c2:'#6c63ff', width:3, glow:false };
-  let frameDraft = null, avatarBusy = false, aiAvatarPrompt = '', aiAvatarPreview = null;
+  let frameDraft = null, avatarBusy = false, avatarStatus = '', aiAvatarPrompt = '', aiAvatarPreview = null;
 
   // Only well-formed values are ever placed into a style attribute
   function cleanFrame(f) {
@@ -1334,6 +1334,7 @@
         <div class="section-title" style="margin-bottom:2px;">🖼️ Your Avatar</div>
         <div style="font-size:11px;color:var(--sub);">Choose a photo from your phone. It is checked automatically before it is saved, and other users can see it.</div>
         <div class="frame-preview-wrap" id="avatarPreview">${avatarHtml(name, d.avatarFrame, true, d.avatarKey)}</div>
+        ${avatarBusy && avatarStatus ? `<div class="empty-note" style="color:var(--g);">⏳ ${escapeHtml(avatarStatus)}</div>` : ''}
         ${d.avatarBlocked
           ? `<div class="empty-note">Photo uploads are turned off for your account.</div>`
           : `<button class="btn btn-p" style="width:100%;" onclick="document.getElementById('avatarFileInput').click()" ${avatarBusy ? 'disabled' : ''}>${avatarBusy ? '⏳ Please wait...' : '📁 Choose Photo from Gallery'}</button>
@@ -1376,8 +1377,7 @@
   }
 
   async function saveAvatarFrom(src) {
-    avatarBusy = true; renderAvatarCard();
-    toast('Checking your photo...');
+    avatarBusy = true; avatarStatus = 'Checking your photo — this usually takes a few seconds...'; renderAvatarCard();
     try {
       const base64 = await squareJpegBase64(src);
       const data = await authedFetch('/api/v1/users/avatar-photo', { method: 'PUT', body: JSON.stringify({ image_base64: base64 }) });
@@ -1411,8 +1411,7 @@
     if (avatarBusy) return;
     const wish = aiAvatarPrompt.trim();
     if (!wish) { toast('Describe the avatar you want first', true); return; }
-    avatarBusy = true; renderAvatarCard();
-    toast('✨ Designing your avatar... this can take up to a minute');
+    avatarBusy = true; avatarStatus = 'Designing your avatar — this can take up to a minute...'; renderAvatarCard();
     try {
       const data = await authedFetch('/api/v1/ai/avatar-image', { method: 'POST', body: JSON.stringify({ prompt: wish }) });
       const r = data.data || {};
