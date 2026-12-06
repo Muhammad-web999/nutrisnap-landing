@@ -1,15 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
- <link rel="manifest" href="/manifest.webmanifest">
- <meta name="theme-color" content="#0D0D1A">
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0D0D1A">
 <title>NutriSnap AI — Snap. Track. Thrive.</title>
 <link rel="icon" type="image/png" href="icon.png"/>
-<meta property="og:image" content="logo.jpg"/>
+<meta property="og:image" content="https://nutrisnap.tech/logo.jpg"/>
 <meta property="og:title" content="NutriSnap AI — Snap. Track. Thrive."/>
 <meta property="og:description" content="AI-powered nutrition tracking built for Pakistani and South Asian cuisine."/>
+<script>
+// Inside the Android app (the Google Play version) we must not show prices or "upgrade" buttons,
+// because Google Play has its own rules for selling digital subscriptions in apps.
+// The app is recognised the same way app.html does it. sessionStorage is used on purpose: it is
+// forgotten when the app closes, so normal Chrome visitors on the same phone still see the pricing.
+(function () {
+  try {
+    var fromRef = (document.referrer || '').indexOf('android-app://') === 0;
+    var fromParam = new URLSearchParams(window.location.search).get('source') === 'twa';
+    if (fromRef || fromParam) sessionStorage.setItem('nutrisnapAndroidApp', '1');
+    if (sessionStorage.getItem('nutrisnapAndroidApp') === '1') document.documentElement.classList.add('android-app');
+  } catch (e) {}
+})();
+</script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
   :root{
@@ -19,6 +33,9 @@
   }
   html{scroll-behavior:smooth;}
   body{background:var(--dark);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden;}
+
+  /* Hidden inside the Android app (see the script in the head) */
+  html.android-app .hide-in-app{display:none !important;}
 
   /* NAV */
   nav{position:fixed;top:0;width:100%;z-index:999;padding:16px 40px;display:flex;justify-content:space-between;align-items:center;background:rgba(13,13,26,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
@@ -170,7 +187,7 @@
   <ul class="nav-links">
     <li><a href="#how">How It Works</a></li>
     <li><a href="#features">Features</a></li>
-    <li><a href="#pricing">Pricing</a></li>
+    <li class="hide-in-app"><a href="#pricing">Pricing</a></li>
     <li><a href="login.html" class="nav-login">Log In</a></li>
   </ul>
   <a class="nav-cta" href="login.html">Get Started</a>
@@ -295,8 +312,8 @@
   </div>
 </section>
 
-<!-- PRICING -->
-<section id="pricing">
+<!-- PRICING (hidden inside the Android app) -->
+<section id="pricing" class="hide-in-app">
   <div class="container text-center">
     <span class="section-badge fade-up">Pricing</span>
     <h2 class="section-title fade-up">Simple, Transparent Pricing</h2>
@@ -308,12 +325,13 @@
         <div class="price-period">Forever free</div>
         <ul class="price-features">
           <li><span class="check">✓</span> 4 AI meal scans/day</li>
-          <li><span class="check">✓</span> 10 AI chat messages/day</li>
+          <li><span class="check">✓</span> 15 AI chat messages/day</li>
           <li><span class="check">✓</span> Calorie & macro tracking</li>
           <li><span class="check">✓</span> BMI tracking</li>
           <li><span class="check">✓</span> Monthly analytics</li>
           <li><span class="cross">✗</span> Google Health sync</li>
           <li><span class="cross">✗</span> AI-personalized insights</li>
+          <li><span class="cross">✗</span> AI avatar maker</li>
         </ul>
         <a class="price-btn outline" href="login.html">Get Started Free</a>
       </div>
@@ -328,6 +346,7 @@
           <li><span class="check">✓</span> No ads</li>
           <li><span class="check">✓</span> Google Health sync</li>
           <li><span class="check">✓</span> Weekly & monthly AI insights</li>
+          <li><span class="check">✓</span> AI avatar maker (5 per month)</li>
           <li><span class="check">✓</span> Full analytics & badges</li>
         </ul>
         <a class="price-btn filled" href="login.html">Start Pro</a>
@@ -348,7 +367,7 @@
         <a class="btn-primary" href="login.html">📱 Get Started Free</a>
       </div>
       <p class="waitlist-note" style="margin-top:20px;">🔒 No spam, ever. By joining you agree to our <a href="privacy.html" style="color:var(--primary);">Privacy Policy</a>.</p>
-      <div class="store-btns">
+      <div class="store-btns hide-in-app">
         <div class="store-btn"><span class="store-icon">🤖</span><div class="store-text"><div class="store-sub">Coming Soon to</div><div class="store-name">Google Play</div></div></div>
       </div>
     </div>
@@ -366,7 +385,7 @@
     <div class="footer-col">
       <h4>Product</h4>
       <a href="#features">Features</a>
-      <a href="#pricing">Pricing</a>
+      <a href="#pricing" class="hide-in-app">Pricing</a>
       <a href="#how">How It Works</a>
       <a href="login.html">Log In</a>
     </div>
