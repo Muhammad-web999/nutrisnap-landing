@@ -68,7 +68,7 @@
   <h3>Profile photos and AI avatars</h3>
   <p>Everyone can choose a profile photo from their phone. The app shrinks it to a small square picture, and we store that copy on our server with your account. Before a photo is saved, it is sent to Google's Gemini AI for an automatic safety check (for example, to block nudity or violence). If the check cannot be completed, the photo is not saved.</p>
   <p>Your profile photo is shown to other users on friends lists and leaderboards, so please choose a photo you are comfortable sharing. Other users can report a photo. When a photo is reported, we are notified and may review it, remove it, and stop that account from uploading photos. You can remove your own photo at any time in Profile → Your Avatar.</p>
-  <p>Paying subscribers can also create an AI-generated avatar. The text description you type is sent to Google's image-generation service, and the picture is returned to you as a preview. We only store it if you choose to use it as your profile photo, and then it is treated like any other profile photo, including the safety check. AI avatars are available only with an active paid subscription. Pro time that you earn for free through points rewards does not include AI avatars, because every AI-generated image costs us money. There is also a monthly limit on how many AI avatars each subscriber can create.</p>
+  <p>Paying subscribers can also create an AI-generated avatar. The text description you type is sent to our AI image provider, Cloudflare (Workers AI), and the picture is returned to you as a preview. Cloudflare receives only that text description, not your name, email or any photo. We only store it if you choose to use it as your profile photo, and then it is treated like any other profile photo, including the safety check. AI avatars are available only with an active paid subscription. Pro time that you earn for free through points rewards does not include AI avatars, because every AI-generated image costs us money. There is also a monthly limit on how many AI avatars each subscriber can create.</p>
   <p>You can also choose an avatar frame (a coloured ring around your avatar). A frame is just a few style settings, such as a style and two colours, saved with your profile.</p>
 
   <h3>AI nutritionist chat</h3>
@@ -103,7 +103,7 @@
   <p>We do not sell your personal information. NutriSnap currently shows no ads and uses no advertising trackers. If that ever changes, we will update this policy first.</p>
 
   <h2>3. AI features and health disclaimer</h2>
-  <p>Our AI features are powered by Google's Gemini API. This includes meal analysis, chat, summaries, the safety check on profile photos, and AI avatar creation. Google processes the photos and text we send in order to return a result. Under Google's terms for its free (unpaid) service tier, Google's human reviewers may read and process content sent to the service to improve Google's products, after Google disconnects it from any account identifiers. Please do not put sensitive personal information (such as phone numbers, addresses, or medical details) into photos or chat messages.</p>
+  <p>Our AI features are powered by Google's Gemini API. This includes meal analysis, chat, summaries, and the safety check on profile photos. AI avatars are created by Cloudflare's Workers AI service. Google processes the photos and text we send in order to return a result. Under Google's terms for its free (unpaid) service tier, Google's human reviewers may read and process content sent to the service to improve Google's products, after Google disconnects it from any account identifiers. Please do not put sensitive personal information (such as phone numbers, addresses, or medical details) into photos or chat messages.</p>
   <p>NutriSnap gives general nutrition information and estimates. AI results can be wrong. NutriSnap is <strong>not medical advice</strong> and does not diagnose or treat any condition. If you have a medical condition, are pregnant, or have a history of disordered eating, please talk to a qualified professional before changing your diet.</p>
 
   <h2>4. Who we share information with</h2>
@@ -111,7 +111,8 @@
   <table>
     <tr><th>Provider</th><th>What it does</th><th>What it receives</th></tr>
     <tr><td>Google Firebase</td><td>Sign-in and account security</td><td>Email, name, login details</td></tr>
-    <tr><td>Google Gemini API</td><td>AI meal analysis, chat, summaries, profile-photo safety checks and AI avatar creation</td><td>Meal photos, chat messages, basic profile and nutrition totals, profile photos (for the safety check), avatar descriptions</td></tr>
+    <tr><td>Google Gemini API</td><td>AI meal analysis, chat, summaries and profile-photo safety checks</td><td>Meal photos, chat messages, basic profile and nutrition totals, profile photos (for the safety check)</td></tr>
+    <tr><td>Cloudflare (Workers AI)</td><td>Creates AI avatars for paying subscribers</td><td>The text description you type for an avatar</td></tr>
     <tr><td>Google Health API</td><td>Steps and weight (only if you connect)</td><td>Your permission; we read steps and weight</td></tr>
     <tr><td>Railway</td><td>Runs our server and database (United States)</td><td>All app data described above, including profile photos</td></tr>
     <tr><td>Vercel</td><td>Hosts the website and app pages</td><td>Technical request data</td></tr>
