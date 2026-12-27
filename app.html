@@ -213,6 +213,13 @@
   .nut-val { font-size:18px; font-weight:800; } .nut-lbl { font-size:10px; color:var(--sub); }
   .tags { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0; }
   .tag { background:rgba(0,200,150,0.1); border:1px solid rgba(0,200,150,0.2); color:var(--p); padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; }
+
+  /* Feedback */
+  .stars { display:flex; justify-content:center; gap:4px; margin-bottom:10px; }
+  .star { background:none; border:none; padding:4px 7px; font-size:32px; line-height:1; color:rgba(255,255,255,0.18); cursor:pointer; }
+  .star.on { color:var(--g); }
+  #fbMessage { width:100%; min-height:84px; resize:vertical; background:rgba(255,255,255,0.05); border:1px solid var(--border); color:#fff; padding:12px; border-radius:10px; font:14px 'Segoe UI',system-ui,sans-serif; margin-bottom:10px; }
+  #fbSend:disabled { opacity:.6; cursor:wait; }
 </style>
 </head>
 <body>
@@ -475,6 +482,21 @@
 
         <button class="primary" onclick="saveProfile()">Save Profile</button>
         <div class="err" id="profileErr" style="display:none;"></div>
+      </div>
+
+      <div class="glass" id="feedbackCard">
+        <div class="section-title" style="margin-bottom:4px;">💬 Send feedback</div>
+        <div style="font-size:11px;color:var(--sub);margin-bottom:10px;">Tell us what to fix or improve.</div>
+        <div class="stars" role="group" aria-label="Your rating">
+          <button type="button" class="star" onclick="setRating(1)" aria-label="1 out of 5 stars" aria-pressed="false">★</button>
+          <button type="button" class="star" onclick="setRating(2)" aria-label="2 out of 5 stars" aria-pressed="false">★</button>
+          <button type="button" class="star" onclick="setRating(3)" aria-label="3 out of 5 stars" aria-pressed="false">★</button>
+          <button type="button" class="star" onclick="setRating(4)" aria-label="4 out of 5 stars" aria-pressed="false">★</button>
+          <button type="button" class="star" onclick="setRating(5)" aria-label="5 out of 5 stars" aria-pressed="false">★</button>
+        </div>
+        <textarea id="fbMessage" maxlength="2000" placeholder="What worked, or what went wrong?" aria-label="Your feedback"></textarea>
+        <button class="primary" id="fbSend" onclick="sendFeedback()">Send feedback</button>
+        <div class="err" id="fbErr" role="alert"></div>
       </div>
 
       <div class="glass">
@@ -1089,6 +1111,37 @@
       toast(data.success ? `✅ ${label} email sent — check your inbox!` : `❌ ${data.message}`, !data.success);
     } catch(e) {
       toast('❌ ' + e.message, true);
+    }
+  }
+
+  // ── Feedback ──
+  let fbRating = 0;
+  function setRating(n) {
+    fbRating = n;
+    document.querySelectorAll('#feedbackCard .star').forEach((b, i) => {
+      b.classList.toggle('on', i < n);
+      b.setAttribute('aria-pressed', i + 1 === n);
+    });
+  }
+
+  async function sendFeedback() {
+    const box = document.getElementById('fbMessage');
+    const btn = document.getElementById('fbSend');
+    const err = document.getElementById('fbErr');
+    const message = box.value.trim();
+    const fail = (t) => { err.textContent = t; err.style.display = 'block'; };
+    err.style.display = 'none';
+    if (!fbRating) return fail('Tap a star to rate the app.');
+    if (!message) return fail('Write a short message first.');
+    btn.disabled = true; btn.textContent = 'Sending...';
+    try {
+      await authedFetch('/api/v1/feedback', { method: 'POST', body: JSON.stringify({ rating: fbRating, category: 'general', message }) });
+      box.value = ''; setRating(0);
+      toast('✅ Thanks for your feedback!');
+    } catch (e) {
+      fail(e.message);   // the message stays in the box so it can be sent again
+    } finally {
+      btn.disabled = false; btn.textContent = 'Send feedback';
     }
   }
 
